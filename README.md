@@ -1,65 +1,103 @@
-# NovaTech Revenue Intelligence: Amazon QuickSight Project
+📌 Overview
 
-**Project:** Udacity, Data Preparation, Dashboard Design and AI-Powered Analysis with Amazon QuickSight
+NovaTech's VP of Revenue, Sarah Chen, wants a single view across marketing, sales and customer support. This project covers:
 
-## About
+🧹 Data preparation: importing three sources into SPICE and building one clean, account-level dataset
+📈 Dashboard design: a three-sheet interactive QuickSight dashboard
+🤖 AI-assisted analysis: testing Quick Chat and Q (natural-language querying), before and after setting up a Topic
+📝 Reporting: a written report to the VP with findings and recommendations
+🗂️ Repository structure
+text
+novatech-revenue-intelligence/
+├── README.md
+├── report/
+│   └── report_to_sarah_chen.md      # Findings, design rationale, Topic effect, AI vs dashboard
+├── export/
+│   ├── NovaTech_Marketing_Funnel.pdf
+│   ├── NovaTech_Sales_Pipeline.pdf
+│   └── NovaTech_Customer_Health.pdf
+├── logs/
+│   ├── verification_log.md          # Quick Chat data checks (6 of 7 rows complete)
+│   ├── q_exploration_log.md         # Q before/after-Topic exploration (awaiting captures)
+│   └── answer_key.md                # Values computed from the raw CSVs
+├── docs/
+│   ├── 01_build_guide.md            # Step-by-step build plan
+│   └── screenshot_checklist.md      # Capture checklist with expected file names
+└── screenshots/
+    ├── data-prep/                   # SPICE datasets, type changes, calculated field, join
+    ├── dashboard/                   # Authoring views of the three sheets
+    └── quick-chat/                  # Verification answers vs expected values
+🧱 Data model
+Source	Rows	Grain
+CRM deals	499	one deal
+Marketing campaigns	2,240	one lead
+Support tickets	3,000	one ticket
 
-NovaTech's VP of Revenue, Sarah Chen, wants one view of marketing, sales and customer support. This repository holds my project work: data preparation and a three-sheet dashboard in Amazon QuickSight, a test of QuickSight Q (natural-language querying), a written report for Sarah Chen, and a supporting Python and SQL analysis that checks the numbers.
+[!WARNING] Joining all three tables directly on account_id turns 499 deals into 63,420 rows, because every table repeats account IDs.
 
-**Tools:** Amazon QuickSight (SPICE, Q Topics, Quick Chat), Python (pandas, NumPy, SciPy, Matplotlib), SQL (SQLite), pytest
+Fix:
 
-## Repository contents
+Aggregate each source to one row per account.
+Left-join the aggregates onto the CRM account table (the anchor), so all 85 accounts are kept even with no leads or tickets.
+Reconcile: won value should total $707,201.
 
-| Path | What it is |
-|---|---|
-| `report/report_to_sarah_chen.md` | Report for Sarah Chen: findings, design rationale, Topic effect, AI vs dashboard |
-| `logs/verification_log.md` | Quick Chat data verification log (7 questions across CRM, marketing, support and reference documents) |
-| `logs/q_exploration_log.md` | Q exploration log (5 questions, before and after Topic) |
-| `logs/answer_key.md` | Values calculated from the raw CSVs, used to check Q's answers |
-| `docs/01_build_guide.md` | Step-by-step build plan for the datasets, dashboard and Topic |
-| `docs/screenshot_checklist.md` | List of screenshots captured and their file names |
-| `supporting_analysis/` | Python and SQL reanalysis of the source data, with charts, result tables and tests |
-| `screenshots/` | QuickSight screenshots from my own session (data prep, dashboard, Q and Topic) |
-| `export/NovaTech_Dashboard.pdf` | Published dashboard exported as PDF (all three sheets) |
+Shared segment: CRM company size tier. Marketing segment varies within an account, so it filters marketing visuals only.
 
-## Data model
+left join
+left join
+left join
+CRM deals499 rows
+CRM account aggregateanchor table
+Marketing leads2,240 rows
+Marketing aggregate1 row per account
+Support tickets3,000 rows
+Support aggregate1 row per account
+NovaTech Unified Dataset85 rows
+📊 Dashboard
+Sheet	Question it answers	Main visuals
+Marketing Funnel	Which channels and campaigns convert, and what do they cost?	Funnel by stage, spend vs attributed revenue, ROI ranking, response rate by channel
+Sales Pipeline	How are deals won and lost?	Deal value by stage, region and product, loss reasons, rep ranking, days to close
+Customer Health	How fast are tickets handled, and who needs attention?	Volume by product area, sentiment, channel, error rate by priority, impact by tier
 
-- **Source files:** CRM deals (499 rows), marketing leads (2,240) and support tickets (3,000).
-- **Problem:** joining all three on `account_id` directly turns 499 deals into 63,420 rows, because each table repeats account IDs.
-- **Solution:** aggregate each source to one row per account, then join. The anchor table is the CRM account aggregate, joined with left joins on `account_id`, so every CRM account stays in the view even with no leads or tickets.
-- **Result:** an 85-row unified dataset. Won value should check to $707,201.
-- **Segment:** CRM company size tier is the shared segment, because marketing segment varies within accounts.
+Interactivity: filter controls (region, industry, deal stage, company size tier, campaign channel, priority), plus actions between sheets.
 
-## Dashboard
+🔍 Headline findings
+✅ 315 of 499 deals won (63.1%), worth $707,201.
+⚠️ Every campaign shows attributed revenue below spend, and that revenue does not reconcile with CRM, so budget decisions should wait for confirmed definitions.
+⏱️ Critical tickets take about as long to resolve as low-priority ones (median 50.5 h vs 52.9 h).
+🚩 Eight high-value, high-ticket accounts with above-median negative sentiment hold 18.5% of won value and merit an account review.
 
-Three sheets answer three questions:
+Full detail and recommended actions: report/report_to_sarah_chen.md.
 
-1. **Marketing Funnel:** which channels and campaigns convert, and what do they cost?
-2. **Sales Pipeline:** how are deals won and lost, by region, product and company size?
-3. **Customer Health:** how quickly are tickets resolved, and which accounts need attention?
+✅ Quick Chat verification
 
-Interactivity: filter controls, a filter action on Sales Pipeline, and a navigation action from Sales Pipeline to Customer Health.
+Six of seven checks are complete and all pass.
 
-## Key findings
+#	Knowledge base	Question	Expected	Q answered	Result
+1	CRM Deals	Total deals	499	499	✅
+2	CRM Deals	Won vs lost	315 / 184	315 / 184	✅
+3	Marketing	Total leads	2,240	2,240	✅
+4	Marketing	Response rate	27.2%	27.19%	✅
+5	Support	Total tickets	3,000	3,000	✅
+6	Support	Critical tickets	50	50	✅
+7	Reference docs	Accounts and reps	85 / 30	pending	⏳
 
-> Confirm each number against the published QuickSight dashboard before finalizing.
+Details: logs/verification_log.md.
 
-- Sales won 315 of 499 deals (63.1%), worth $707,201.
-- Every marketing campaign shows attributed revenue below spend (overall ROI -90.9%), and that revenue does not reconcile with CRM. Budget decisions should wait until the definitions are confirmed.
-- Critical tickets take about as long to resolve as low-priority tickets (median 50.5 h vs 52.9 h).
-- Eight accounts, holding 18.5% of won value, combine high value, high ticket volume and above-median negative sentiment, and merit an account review.
+🚧 Known issues
+[ ] Figures disagree. The exported PDFs show spend of $353.51M, attributed revenue of $25.05M and Direct Mail at a 62.05 response rate. The report and answer key say $12.36M, $1.13M and 49.0%. Re-export the dashboard from the current datasets and confirm which is right.
+[ ] Named visuals missing. The exports have no Revenue by Company Size, Resolution Time by Priority or At-Risk Accounts visual, which the Q log cross-checks against.
+[ ] Pending captures. Q before/after-Topic screenshots, the Reference Documents verification row and the QuickSight dataset cross-check.
+[ ] Dashboard export is three separate PDFs rather than one combined file.
+⚠️ Limitations
+<details> <summary>Click to expand</summary>
+The three sources cover different date ranges.
+No key links a marketing lead to a CRM deal, so channel-level win rate is unavailable.
+Marketing Closed Won is not matched to CRM wins.
+Some deal and ticket IDs repeat across accounts; each row is treated as its own record.
+150 marketing rows and 204 support rows have no CRM account.
+Results are descriptive: no forecasts or causal claims.
+</details>
+🛠️ Tools
 
-
-
-## Limitations
-
-- The three sources cover different date ranges.
-- No key links a marketing lead to a CRM deal, so channel-level deal win rate is not available.
-- Marketing `Closed Won` is not matched to CRM wins.
-- Some deal and ticket IDs are reused across accounts; each row is treated as a separate record.
-- 150 marketing rows and 204 support rows have no CRM account.
-- Results are descriptive, with no forecasts or causal claims.
-
-## Process and AI assistance
-
-- QuickSight screenshots, Quick Chat answers and Topic settings come from my own QuickSight session.
+Amazon QuickSight · SPICE · Calculated fields · Q Topics · Quick Chat
